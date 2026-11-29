@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from inferenceswitch import Usage, user
+from inferenceswitch import StopReason, Usage, user
 from inferenceswitch.adapters.openai_compat import OpenAICompatibleAdapter
 from inferenceswitch.client import LOCAL_PLACEHOLDER_KEY
 from inferenceswitch.registry import default_registry
@@ -114,3 +114,18 @@ def test_timings_sum_like_the_token_counts():
     total = a + b
     assert (total.prompt_seconds, total.generation_seconds) == (0.75, 1.25)
     assert (Usage() + Usage()).prompt_seconds is None
+
+
+def test_llamacpp_streamed_timings_on_a_reply_cut_by_max_tokens(serve):
+    """A streamed reply cut at ``max_tokens`` returns (#54), and keeps its timings."""
+    body = (REPLIES / "llamacpp_stream.sse").read_text().replace(
+        '"finish_reason":"stop"', '"finish_reason":"length"'
+    )
+    adapter = OpenAICompatibleAdapter(
+        replace(default_registry().get("ollama"), name="llamacpp"),
+        LOCAL_PLACEHOLDER_KEY,
+        base_url=serve(body=body.encode()),
+    )
+    resp = adapter.chat(model="m", messages=[user("hi")], on_stream=lambda delta: None)
+    assert resp.stop_reason is StopReason.MAX_TOKENS
+    assert (resp.usage.prompt_seconds, resp.usage.generation_seconds) == pytest.approx((0.084312, 0.15125))

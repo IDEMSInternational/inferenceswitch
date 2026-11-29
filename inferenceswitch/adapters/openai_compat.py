@@ -337,7 +337,13 @@ class OpenAICompatibleAdapter(Adapter):
             close = getattr(stream, "close", None)
             if close is not None:
                 close()
-        completion = state.get_final_completion()
+        openai = require_sdk("openai", "openai")
+        try:
+            completion = state.get_final_completion()
+        except (openai.LengthFinishReasonError, openai.ContentFilterFinishReasonError):
+            # The SDK's parse step refuses a reply cut by max_tokens or a content filter;
+            # a call not streamed returns it (StopReason.MAX_TOKENS / REFUSAL), so this does.
+            completion = state.current_completion_snapshot
         for field, found in timings.items():
             # The SDK's models keep unknown fields, as a non-streamed reply's are kept.
             setattr(completion, field, found)

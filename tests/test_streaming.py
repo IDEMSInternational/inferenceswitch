@@ -691,3 +691,68 @@ def test_an_error_that_did_not_come_out_of_a_stream_has_no_partial_usage():
 def test_partial_usage_survives_adding_calls_and_marks_the_sum():
     total = Usage(input_tokens=5, output_tokens=2) + Usage(input_tokens=3, partial=True)
     assert total.partial and total.input_tokens == 8
+
+
+# ── A streamed reply cut short (#54) ──────────────────────────────────────────
+
+from pathlib import Path  # noqa: E402
+
+from inferenceswitch import StopReason, StructuredOutputError  # noqa: E402
+
+
+def _recorded_chunks(name: str):
+    """The chunks of a recorded stream in ``tests/replies``."""
+    from openai.types.chat import ChatCompletionChunk
+
+    body = (Path(__file__).parent / "replies" / name).read_text()
+    return [
+        ChatCompletionChunk.model_validate(json.loads(line.removeprefix("data: ")))
+        for line in body.splitlines()
+        if line.startswith("data: {")
+    ]
+
+
+def test_a_streamed_reply_that_hits_max_tokens_returns_like_one_not_streamed():
+    """LM Studio, recorded: gemma-4-e2b with ``max_tokens: 12`` stops inside its thinking.
+    The SDK's stream state raises ``LengthFinishReasonError`` on a ``length`` finish; the
+    call must return the cut reply, as it does without streaming."""
+    adapter, _ = _openai("lmstudio", _recorded_chunks("lmstudio_v1_stream_length.sse"))
+    deltas, on_stream = _collect()
+
+    resp = adapter.chat(model="google/gemma-4-e2b", messages=[user("hi")], on_stream=on_stream)
+
+    assert resp.stop_reason is StopReason.MAX_TOKENS
+    assert resp.text == ""
+    assert _joined(deltas, "thinking") == "Thinking Process:\n\n1.  **Analyze"
+    assert (resp.usage.input_tokens, resp.usage.output_tokens) == (22, 12)
+
+
+def test_a_streamed_text_that_hits_max_tokens_returns_the_cut_text():
+    adapter, _ = _openai(
+        "deepseek",
+        [_chunk({"role": "assistant", "content": "One, two"}), _chunk({}, finish="length"), _chunk(usage=USAGE)],
+    )
+    text = adapter.generate_text(model="deepseek-chat", prompt="count", on_stream=lambda d: None)
+    assert text == "One, two"
+
+
+def test_a_filtered_stream_returns_a_refusal():
+    adapter, _ = _openai(
+        "openai",
+        [_chunk({"role": "assistant", "content": "I"}), _chunk({}, finish="content_filter"), _chunk(usage=USAGE)],
+    )
+    resp = adapter.chat(model="gpt-5.5", messages=[user("q")], on_stream=lambda d: None)
+    assert (resp.stop_reason, resp.text, resp.usage.output_tokens) == (StopReason.REFUSAL, "I", 11)
+
+
+def test_a_streamed_structured_reply_cut_by_max_tokens_fails_as_one_not_streamed():
+    """Cut JSON is not JSON: the call fails with the adapter's own error, not the SDK's."""
+    text = json.dumps(ANSWER)
+    adapter, _ = _openai(
+        "deepseek",
+        [_chunk({"role": "assistant", "content": text[:6]}), _chunk({}, finish="length")],
+    )
+    with pytest.raises(StructuredOutputError):
+        adapter.generate_structured(
+            model="deepseek-chat", prompt="1+2?", schema=SCHEMA, on_stream=lambda d: None
+        )
