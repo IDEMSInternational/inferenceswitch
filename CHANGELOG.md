@@ -7,6 +7,16 @@ All notable changes to this project are documented here. This project adheres to
 
 ### Added
 
+- **Local provider `llamacpp`:** llama.cpp's own `llama-server`, OpenAI-compatible and keyless
+  at `http://localhost:8080/v1` (its default port), next to `ollama` and `lmstudio`. Of the
+  three it is the one whose `/v1/chat/completions` reports its own prompt and generation time,
+  so `Usage.prompt_seconds` / `generation_seconds` are filled on every call, streamed or not.
+  Thinking is turned off on the server (`--reasoning off`, or `reasoning = off` in a router
+  presets file), not per call. No model-card routes: in router mode its model names are the
+  presets file's own section names. The llama.cpp replies under `tests/replies` are now
+  recordings from a running `llama-server` rather than written to its source's shape
+  ([#56](https://github.com/IDEMSInternational/inferenceswitch/issues/56)).
+
 - **A local model server's own time on `Usage`:** `Usage.prompt_seconds` and
   `Usage.generation_seconds`, the seconds the server itself says it spent reading the prompt
   and generating the reply. Read from llama.cpp's `timings` (`prompt_ms`, `predicted_ms`),

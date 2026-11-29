@@ -24,7 +24,7 @@ Provider SDKs are optional extras — install only what you use:
 ```
 pip install "inferenceswitch[anthropic]"   # Anthropic (native)
 pip install "inferenceswitch[gemini]"      # Google Gemini (native)
-pip install "inferenceswitch[openai]"      # OpenAI + Mistral/DeepSeek/Groq/OpenRouter/Ollama/LM Studio
+pip install "inferenceswitch[openai]"      # OpenAI + Mistral/DeepSeek/Groq/OpenRouter/Ollama/LM Studio/llama.cpp
 pip install "inferenceswitch[all]"
 ```
 
@@ -52,7 +52,7 @@ result = client.generate_structured(
 result.value                # what generate_structured_json returns
 result.usage.input_tokens   # Usage fields the provider doesn't report are None
 result.usage.output_tokens
-result.usage.prompt_seconds # a local server's own timing (llama.cpp, LM Studio /api/v0), else None
+result.usage.prompt_seconds # a local server's own timing (llamacpp, LM Studio /api/v0), else None
 result.stop_reason          # StopReason, and result.raw is the provider response
 
 # Plain text.
@@ -87,6 +87,7 @@ no silent default provider.
 | `openrouter` | openai-compat | `OPENROUTER_API_KEY` | one key, many hosted models; select explicitly (`openrouter/z-ai/glm-5.3-flash`), best-effort JSON |
 | `ollama` | openai-compat | — | local `http://localhost:11434/v1`, best-effort JSON |
 | `lmstudio` | openai-compat | — | local `http://localhost:1234/v1`, best-effort JSON |
+| `llamacpp` | openai-compat | — | local `http://localhost:8080/v1` (llama.cpp's `llama-server`), best-effort JSON; reports its own prompt and generation time |
 
 ## Tool calling & the "pick a model for this call" flow
 
@@ -264,7 +265,7 @@ the callback. An exception from the callback propagates and ends the call.
 | `anthropic` | yes, when thinking is on (`effort`) | `thinking_delta` events; with `on_stream`, inferenceswitch asks for `display: "summarized"`, since some models omit thinking by default |
 | `gemini` | yes | `include_thoughts` thought summaries |
 | `deepseek` | yes, on `deepseek-reasoner` | `delta.reasoning_content` |
-| `groq`, `ollama`, `lmstudio` | where the server and model report it | `delta.reasoning` or `delta.reasoning_content` |
+| `groq`, `ollama`, `lmstudio`, `llamacpp` | where the server and model report it | `delta.reasoning` or `delta.reasoning_content` |
 | `openai`, `mistral` | no, text only | Chat Completions streams no reasoning |
 
 `Capability.STREAMED_THINKING` marks the providers that stream thinking. A
@@ -451,7 +452,7 @@ print(choice.explain())
 
 - **Availability.** A hosted provider counts when its key resolves (your
   `key_provider`; by default its env var is set). A local server (Ollama,
-  LM Studio) counts when it answers `GET /models` within half a second, and
+  LM Studio, llama.cpp) counts when it answers `GET /models` within half a second, and
   then only the models it lists count. Results are cached on the client;
   `refresh=True` checks again, and `client.availability()` shows them.
 - **Requirements** exclude; **preference** ranks. `local` puts local models
@@ -720,7 +721,7 @@ request and reply are the provider's own.
   only if the deployment allows it: `Gateway(..., own_keys=True)`. Otherwise
   such a call raises `GatewayKeyError` before anything is sent.
 - **`providers={"gemini", ...}`** routes only those providers; the rest go
-  direct. Local servers (`ollama`, `lmstudio`) are never routed.
+  direct. Local servers (`ollama`, `lmstudio`, `llamacpp`) are never routed.
 - **Only the code that builds the `Client` sets a gateway.** Model strings,
   per-call arguments and environment variables can't set or change one.
 - A routed provider counts as available to `select_model` (the gateway holds its

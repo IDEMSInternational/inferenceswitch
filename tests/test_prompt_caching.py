@@ -39,7 +39,7 @@ def test_explicit_is_anthropic_only(client):
     # advertise the inline capability (else the dropdown would promise a call it
     # can't serve inline).
     assert not client.supports(Capability.EXPLICIT_PROMPT_CACHING, "gemini")
-    for p in ("openai", "deepseek", "groq", "mistral", "ollama", "lmstudio"):
+    for p in ("openai", "deepseek", "groq", "mistral", "ollama", "lmstudio", "llamacpp"):
         assert not client.supports(Capability.EXPLICIT_PROMPT_CACHING, p)
 
 

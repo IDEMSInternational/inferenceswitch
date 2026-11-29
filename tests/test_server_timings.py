@@ -7,7 +7,6 @@ and not, so what is read is what the SDK hands over from the wire.
 from __future__ import annotations
 
 import threading
-from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -58,31 +57,35 @@ def serve():
 
 def _call(provider: str, address: str, *, stream: bool) -> Usage:
     spec = default_registry().get(provider)
-    if provider == "ollama":  # stands in for a llama-server the registry does not name
-        spec = replace(spec, name="llamacpp")
     adapter = OpenAICompatibleAdapter(spec, LOCAL_PLACEHOLDER_KEY, base_url=address)
     on_stream = (lambda delta: None) if stream else None
     return adapter.chat(model="m", messages=[user("Say hi in three words.")], on_stream=on_stream).usage
 
 
-@pytest.mark.parametrize("stream, reply", [(False, "llamacpp.json"), (True, "llamacpp_stream.sse")])
-def test_llamacpp_timings(serve, stream, reply):
-    usage = _call("ollama", serve(reply), stream=stream)
-    assert usage.prompt_seconds == pytest.approx(0.084312)
-    assert usage.generation_seconds == pytest.approx(0.15125)
+@pytest.mark.parametrize(
+    "stream, reply, seconds",
+    [
+        (False, "llamacpp.json", (0.115127, 0.214474)),
+        (True, "llamacpp_stream.sse", (0.114222, 0.225082)),
+    ],
+)
+def test_llamacpp_timings(serve, stream, reply, seconds):
+    usage = _call("llamacpp", serve(reply), stream=stream)
+    assert (usage.prompt_seconds, usage.generation_seconds) == pytest.approx(seconds)
     # the token counts are read as before: the prompt's cached tokens apart
-    assert (usage.input_tokens, usage.cache_read_tokens, usage.output_tokens) == (18, 4, 6)
+    assert (usage.input_tokens, usage.cache_read_tokens, usage.output_tokens) == (5, 10, 4)
 
 
 def test_llamacpp_streamed_timings_without_usage(serve):
     """Without ``include_usage`` llama.cpp sends no usage chunk: its timings ride on the
     finish chunk, and are kept though the token counts are not reported."""
     chunks = (REPLIES / "llamacpp_stream.sse").read_text().split("\n\n")
-    finish, usage_chunk = chunks[3], chunks[4]
+    at = next(i for i, chunk in enumerate(chunks) if '"finish_reason":"stop"' in chunk)
+    finish, usage_chunk = chunks[at], chunks[at + 1]
     timings = usage_chunk[usage_chunk.index(',"timings"') :]  # to the chunk's closing brace
-    chunks[3:5] = [finish[:-1] + timings]
-    usage = _call("ollama", serve(body="\n\n".join(chunks).encode()), stream=True)
-    assert (usage.prompt_seconds, usage.generation_seconds) == pytest.approx((0.084312, 0.15125))
+    chunks[at : at + 2] = [finish[:-1] + timings]
+    usage = _call("llamacpp", serve(body="\n\n".join(chunks).encode()), stream=True)
+    assert (usage.prompt_seconds, usage.generation_seconds) == pytest.approx((0.114222, 0.225082))
     assert usage.input_tokens is None
 
 
@@ -122,10 +125,10 @@ def test_llamacpp_streamed_timings_on_a_reply_cut_by_max_tokens(serve):
         '"finish_reason":"stop"', '"finish_reason":"length"'
     )
     adapter = OpenAICompatibleAdapter(
-        replace(default_registry().get("ollama"), name="llamacpp"),
+        default_registry().get("llamacpp"),
         LOCAL_PLACEHOLDER_KEY,
         base_url=serve(body=body.encode()),
     )
     resp = adapter.chat(model="m", messages=[user("hi")], on_stream=lambda delta: None)
     assert resp.stop_reason is StopReason.MAX_TOKENS
-    assert (resp.usage.prompt_seconds, resp.usage.generation_seconds) == pytest.approx((0.084312, 0.15125))
+    assert (resp.usage.prompt_seconds, resp.usage.generation_seconds) == pytest.approx((0.114222, 0.225082))
