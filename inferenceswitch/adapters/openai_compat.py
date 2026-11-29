@@ -294,7 +294,13 @@ class OpenAICompatibleAdapter(Adapter):
             close = getattr(stream, "close", None)
             if close is not None:
                 close()
-        return state.get_final_completion()
+        openai = require_sdk("openai", "openai")
+        try:
+            return state.get_final_completion()
+        except (openai.LengthFinishReasonError, openai.ContentFilterFinishReasonError):
+            # The SDK's parse step refuses a reply cut by max_tokens or a content filter;
+            # a call not streamed returns it (StopReason.MAX_TOKENS / REFUSAL), so this does.
+            return state.current_completion_snapshot
 
     def _sampling_kwargs(self, temperature: float | None, max_tokens: int | None) -> dict:
         """``temperature`` (omitted when ``None``: the client passes ``None``

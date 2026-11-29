@@ -5,6 +5,15 @@ All notable changes to this project are documented here. This project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- **A streamed OpenAI-compatible reply cut short no longer raises.** A streamed call that hit
+  `max_tokens` (`finish_reason: "length"`) or a content filter raised the OpenAI SDK's
+  `LengthFinishReasonError` / `ContentFilterFinishReasonError`. It now returns what the same
+  call not streamed returns: the cut reply with `StopReason.MAX_TOKENS` or `StopReason.REFUSAL`,
+  and its usage. A cut structured reply fails with `StructuredOutputError`, as it does
+  unstreamed ([#54](https://github.com/IDEMSInternational/inferenceswitch/issues/54)).
+
 ## [0.16.0] — 2026-11-26
 
 A gateway route, and every adapter names its address.
