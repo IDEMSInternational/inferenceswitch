@@ -177,10 +177,46 @@ def encode_openai_tool_choice(tool_choice: ToolChoice, force_tool: str | None):
     return tool_choice.value  # "auto" | "required" | "none"
 
 
+#: Where a local model server puts its own timings beside an OpenAI-shaped reply,
+#: as (field, prompt key, generation key, seconds per unit). llama.cpp's
+#: ``llama-server`` sends ``timings`` on a reply and on a stream's last chunk.
+#: LM Studio sends ``stats`` on a reply from its ``/api/v0`` endpoint; its
+#: ``/v1`` endpoint sends ``stats: {}``, and neither streams any. Ollama's
+#: ``/v1`` sends none (its durations are on ``/api/chat`` only).
+_SERVER_TIMINGS = (
+    ("timings", "prompt_ms", "predicted_ms", 0.001),
+    ("stats", "time_to_first_token", "generation_time", 1.0),
+)
+
+
+def _seconds(found, key: str, unit: float) -> float | None:
+    """``found[key]`` in seconds; ``None`` unless it is a number the server gave."""
+    value = found.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        return None
+    return value * unit
+
+
+def _note_server_timings(usage: Usage, raw) -> None:
+    """Put the timings ``raw`` (a reply or a stream chunk) carries on ``usage``;
+    left as they are when it carries none."""
+    for field, prompt_key, generation_key, unit in _SERVER_TIMINGS:
+        found = getattr(raw, field, None)
+        if not isinstance(found, dict):
+            continue
+        prompt = _seconds(found, prompt_key, unit)
+        generation = _seconds(found, generation_key, unit)
+        if prompt is not None or generation is not None:
+            usage.prompt_seconds, usage.generation_seconds = prompt, generation
+            return
+
+
 def openai_usage(raw) -> Usage:
-    """The response's token counts; ``Usage()`` when it reports none (some
-    local servers omit ``usage`` entirely)."""
+    """The response's token counts, and a local server's own timings where it
+    reports them (see ``_SERVER_TIMINGS``); ``Usage()`` when it reports none
+    (some local servers omit ``usage`` entirely)."""
     usage = Usage()
+    _note_server_timings(usage, raw)
     if getattr(raw, "usage", None) is not None:
         usage.input_tokens = getattr(raw.usage, "prompt_tokens", None)
         usage.output_tokens = getattr(raw.usage, "completion_tokens", None)
@@ -276,9 +312,16 @@ class OpenAICompatibleAdapter(Adapter):
             kwargs["stream_options"] = {"include_usage": True}
         stream = self._streaming_client().chat.completions.create(**kwargs, stream=True)
         reported = Usage()
+        # A server's own timings (llama.cpp's ``timings``, on the last chunk), which the SDK's
+        # accumulated completion drops: kept here and put back on it.
+        timings: dict[str, Any] = {}
         try:
             for chunk in stream:
                 state.handle_chunk(chunk)
+                for field, *_ in _SERVER_TIMINGS:
+                    found = getattr(chunk, field, None)
+                    if isinstance(found, dict) and found:
+                        timings[field] = found
                 if getattr(chunk, "usage", None) is not None:
                     reported = openai_usage(chunk)
                 for delta in openai_stream_deltas(chunk):
@@ -296,11 +339,15 @@ class OpenAICompatibleAdapter(Adapter):
                 close()
         openai = require_sdk("openai", "openai")
         try:
-            return state.get_final_completion()
+            completion = state.get_final_completion()
         except (openai.LengthFinishReasonError, openai.ContentFilterFinishReasonError):
             # The SDK's parse step refuses a reply cut by max_tokens or a content filter;
             # a call not streamed returns it (StopReason.MAX_TOKENS / REFUSAL), so this does.
-            return state.current_completion_snapshot
+            completion = state.current_completion_snapshot
+        for field, found in timings.items():
+            # The SDK's models keep unknown fields, as a non-streamed reply's are kept.
+            setattr(completion, field, found)
+        return completion
 
     def _sampling_kwargs(self, temperature: float | None, max_tokens: int | None) -> dict:
         """``temperature`` (omitted when ``None``: the client passes ``None``

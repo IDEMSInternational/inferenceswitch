@@ -52,6 +52,7 @@ result = client.generate_structured(
 result.value                # what generate_structured_json returns
 result.usage.input_tokens   # Usage fields the provider doesn't report are None
 result.usage.output_tokens
+result.usage.prompt_seconds # a local server's own timing (llama.cpp, LM Studio /api/v0), else None
 result.stop_reason          # StopReason, and result.raw is the provider response
 
 # Plain text.

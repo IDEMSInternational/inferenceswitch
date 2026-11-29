@@ -1,0 +1,29 @@
+{
+  "id": "chatcmpl-l1uuphuljoouiws488clnj",
+  "object": "chat.completion",
+  "created": 1795916368,
+  "model": "google/gemma-4-e2b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Hello there.",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 15,
+    "completion_tokens": 4,
+    "total_tokens": 19,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "google/gemma-4-e2b"
+}
