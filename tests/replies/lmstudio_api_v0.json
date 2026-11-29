@@ -1,0 +1,46 @@
+{
+  "id": "chatcmpl-tnm5qmj32lf2vf8bymlza",
+  "object": "chat.completion",
+  "created": 1795916369,
+  "model": "google/gemma-4-e2b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Hello there.",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 15,
+    "completion_tokens": 4,
+    "total_tokens": 19,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {
+    "tokens_per_second": 15.185875111363083,
+    "time_to_first_token": 0.112869,
+    "generation_time": 0.310421,
+    "stop_reason": "eosFound"
+  },
+  "model_info": {
+    "arch": "gemma4",
+    "quant": "Q4_K_M",
+    "format": "gguf",
+    "context_length": 131072
+  },
+  "runtime": {
+    "name": "llama.cpp-win-x86_64-vulkan-avx2",
+    "version": "2.83.0",
+    "supported_formats": [
+      "gguf"
+    ]
+  }
+}
