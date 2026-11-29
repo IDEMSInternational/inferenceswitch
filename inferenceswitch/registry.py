@@ -556,5 +556,18 @@ def default_registry() -> Registry:
                 base_url="http://localhost:1234/v1",
                 is_local=True,
             ),
+            # llama.cpp's own ``llama-server``: the one local server whose
+            # ``/v1/chat/completions`` reports its own prompt and generation time
+            # (``timings``). Thinking is turned off on the server (``--reasoning off``,
+            # or ``reasoning = off`` in a presets file), not per call. In router mode
+            # its model names are the presets file's section names, so no card routes.
+            ProviderSpec(
+                name="llamacpp",
+                kind=KIND_OPENAI,
+                capabilities=_LOCAL_CAPS,
+                api_key_env=None,
+                base_url="http://localhost:8080/v1",
+                is_local=True,
+            ),
         ]
     )

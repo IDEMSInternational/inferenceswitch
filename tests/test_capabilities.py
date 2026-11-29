@@ -75,7 +75,7 @@ def test_models_for_includes_providers_without_a_catalog(client):
     choices = client.models_for(Capability.TOOL_CALLING)
     by_provider = {c.provider for c in choices}
     # Catalog-less providers qualify on capabilities and must not be hidden.
-    assert {"groq", "ollama", "lmstudio"} <= by_provider
+    assert {"groq", "ollama", "lmstudio", "llamacpp"} <= by_provider
     groq = next(c for c in choices if c.provider == "groq")
     assert groq == "groq"
     assert groq.needs_model and groq.model is None
@@ -95,7 +95,7 @@ def test_models_for_still_filters_on_capabilities(client):
     # just because they are catalog-less.
     assert not [
         c for c in client.models_for(Capability.STRICT_SCHEMA_OUTPUT)
-        if c.provider in {"ollama", "lmstudio"}
+        if c.provider in {"ollama", "lmstudio", "llamacpp"}
     ]
     assert not [c for c in client.models_for(Capability.BATCH) if c.provider == "groq"]
 

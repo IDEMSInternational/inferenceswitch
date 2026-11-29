@@ -41,7 +41,7 @@ class Gateway:
     #: Sent in place of each routed provider's key. Never shown in ``repr``.
     token: str = field(repr=False)
     #: The providers routed, by registry name; ``None`` routes every hosted one.
-    #: A local server (``ollama``, ``lmstudio``) is never routed.
+    #: A local server (``ollama``, ``lmstudio``, ``llamacpp``) is never routed.
     providers: frozenset[str] | None = None
     #: Whether a per-call ``api_key=`` for a routed provider (a person's own key)
     #: goes to the gateway as it came. Off, such a call raises.

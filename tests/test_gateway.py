@@ -271,6 +271,7 @@ def test_only_the_named_providers_are_routed(gateway):
 def test_local_servers_are_never_routed():
     client = Client(gateway=Gateway(url="http://gw/relay", token=TOKEN))
     assert _address(client, "ollama") == "http://localhost:11434/v1"
+    assert _address(client, "llamacpp") == "http://localhost:8080/v1"
     with pytest.raises(ValueError):
         Client(gateway=Gateway(url="http://gw", token=TOKEN, providers={"ollama"}))
 

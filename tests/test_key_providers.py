@@ -13,3 +13,12 @@ def test_local_servers_take_no_key():
     assert not reg["ollama"].takes_key
     assert "ollama" not in [s.name for s in reg.key_providers()]
     assert reg["ollama"].title == "ollama"
+
+
+def test_llamacpp_is_a_local_openai_compatible_server():
+    """llama.cpp's own ``llama-server``, at its default port, takes no key (#56)."""
+    spec = default_registry()["llamacpp"]
+    assert spec.is_local and not spec.takes_key
+    assert spec.kind == "openai"
+    assert spec.base_url == "http://localhost:8080/v1"
+    assert spec.sdk.extra == "openai"

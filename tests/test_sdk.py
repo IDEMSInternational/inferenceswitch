@@ -16,7 +16,7 @@ def test_every_provider_names_its_sdk():
     assert sdks["anthropic"] == SDK(extra="anthropic", modules=("anthropic",))
     assert sdks["gemini"] == SDK(extra="gemini", modules=("google.genai",))
     # OpenAI-compatible providers, hosted or local, all drive the openai SDK.
-    for name in ("openai", "mistral", "deepseek", "groq", "ollama", "lmstudio"):
+    for name in ("openai", "mistral", "deepseek", "groq", "ollama", "lmstudio", "llamacpp"):
         assert sdks[name].extra == "openai"
 
 
