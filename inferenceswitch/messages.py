@@ -211,10 +211,11 @@ class StopReason(str, Enum):
 
 @dataclass
 class Usage:
-    """A call's token counts. The prompt is ``input_tokens`` (not cached) plus
-    ``cache_read_tokens`` plus ``cache_write_tokens``: on every provider
-    ``input_tokens`` leaves the cached tokens out, so each count is billed at
-    one price (:meth:`Cost.usd <inferenceswitch.cards.Cost.usd>`)."""
+    """A call's token counts, and a local model server's own timings. The
+    prompt is ``input_tokens`` (not cached) plus ``cache_read_tokens`` plus
+    ``cache_write_tokens``: on every provider ``input_tokens`` leaves the cached
+    tokens out, so each count is billed at one price
+    (:meth:`Cost.usd <inferenceswitch.cards.Cost.usd>`)."""
 
     input_tokens: int | None = None
     output_tokens: int | None = None
@@ -226,6 +227,16 @@ class Usage:
     #: yet (an OpenAI-compatible server reports usage only in the last chunk, so
     #: a stopped call there has none). See :func:`partial_usage`.
     partial: bool = False
+    #: Seconds the model server says it spent reading the prompt: llama.cpp's
+    #: ``timings.prompt_ms`` (the prompt tokens not already in its cache), or
+    #: LM Studio's ``stats.time_to_first_token``. ``None`` where the server
+    #: reports no timing: never a guess, and never wall-clock time, which would
+    #: count queueing, the network and loading the model.
+    prompt_seconds: float | None = None
+    #: Seconds the model server says it spent generating the reply: llama.cpp's
+    #: ``timings.predicted_ms``, or LM Studio's ``stats.generation_time``.
+    #: ``None`` where the server reports no timing, as for ``prompt_seconds``.
+    generation_seconds: float | None = None
 
     def __add__(self, other: Usage) -> Usage:
         """Field-wise sum. A field stays ``None`` only if neither side reported
@@ -233,7 +244,7 @@ class Usage:
         if not isinstance(other, Usage):
             return NotImplemented
 
-        def add(a: int | None, b: int | None) -> int | None:
+        def add(a, b):
             return None if a is None and b is None else (a or 0) + (b or 0)
 
         return Usage(
@@ -243,6 +254,8 @@ class Usage:
             cache_write_tokens=add(self.cache_write_tokens, other.cache_write_tokens),
             reasoning_tokens=add(self.reasoning_tokens, other.reasoning_tokens),
             partial=self.partial or other.partial,
+            prompt_seconds=add(self.prompt_seconds, other.prompt_seconds),
+            generation_seconds=add(self.generation_seconds, other.generation_seconds),
         )
 
 

@@ -5,6 +5,17 @@ All notable changes to this project are documented here. This project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- **A local model server's own time on `Usage`:** `Usage.prompt_seconds` and
+  `Usage.generation_seconds`, the seconds the server itself says it spent reading the prompt
+  and generating the reply. Read from llama.cpp's `timings` (`prompt_ms`, `predicted_ms`),
+  streamed and not, and from LM Studio's `stats` (`time_to_first_token`, `generation_time`),
+  which only its `/api/v0` endpoint fills, and only when not streaming. `None` where the server
+  reports no timing (LM Studio's `/v1`, Ollama's `/v1`, every hosted provider): never a guess,
+  never wall-clock time. Summed by `Usage.__add__` like the token counts
+  ([#52](https://github.com/IDEMSInternational/inferenceswitch/issues/52)).
+
 ## [0.16.0] — 2026-11-26
 
 A gateway route, and every adapter names its address.
