@@ -5,6 +5,10 @@ All notable changes to this project are documented here. This project adheres to
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-11-29
+
+A local server's own time on `Usage`, and llama.cpp's `llama-server` as a provider.
+
 ### Added
 
 - **Local provider `llamacpp`:** llama.cpp's own `llama-server`, OpenAI-compatible and keyless
