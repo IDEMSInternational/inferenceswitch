@@ -94,6 +94,16 @@ def _config_for_model(config: Mapping, key: str, model: str, default: Any) -> An
     return _for_model(rows, model, table.get("*", default))
 
 
+def _with_schema(prompt: str, schema: dict) -> str:
+    """``prompt``, followed by the schema the reply is to conform to."""
+    return (
+        f"{prompt}\n\n"
+        "Return ONLY a single JSON object that conforms to this JSON Schema "
+        "(no prose, no markdown fences):\n"
+        f"{json.dumps(schema)}"
+    )
+
+
 _FINISH_REASON = {
     "stop": StopReason.END_TURN,
     "length": StopReason.MAX_TOKENS,
@@ -412,18 +422,16 @@ class OpenAICompatibleAdapter(Adapter):
             if strict:
                 json_schema["strict"] = True
             kwargs["response_format"] = {"type": "json_schema", "json_schema": json_schema}
+            if self.capabilities.config.get("schema_in_prompt"):
+                # A server that enforces the schema without showing it to the
+                # model: the field descriptions reach it only through the prompt.
+                prompt = _with_schema(prompt, schema)
             messages = self._messages(prompt, system, images)
         elif mode is StructuredMode.JSON_OBJECT_BEST_EFFORT:
             # Servers that take the OpenAI format but not per-field enforcement:
             # ask for a JSON object and put the schema in the prompt.
             kwargs["response_format"] = {"type": "json_object"}
-            augmented = (
-                f"{prompt}\n\n"
-                "Return ONLY a single JSON object that conforms to this JSON Schema "
-                "(no prose, no markdown fences):\n"
-                f"{json.dumps(schema)}"
-            )
-            messages = self._messages(augmented, system, images)
+            messages = self._messages(_with_schema(prompt, schema), system, images)
         else:  # pragma: no cover - registry never assigns another mode to this kind
             raise StructuredOutputError(
                 f"OpenAI-compatible adapter cannot honor structured mode {mode!r}.",

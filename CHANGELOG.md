@@ -5,6 +5,16 @@ All notable changes to this project are documented here. This project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **`llamacpp` enforces the schema:** `generate_structured` sends
+  `response_format={"type": "json_schema", ...}`, which `llama-server` turns into a grammar, in
+  place of `json_object`. The schema is still written into the prompt, since a grammar carries no
+  field descriptions, so the prompt is the same as before. Not OpenAI's strict mode: the schema
+  is sent as written, the reply is not checked client-side, and `llama-server` leaves unenforced
+  what its grammar cannot express, such as some string patterns
+  ([#58](https://github.com/IDEMSInternational/inferenceswitch/issues/58)).
+
 ## [0.17.0] — 2026-11-29
 
 A local server's own time on `Usage`, and llama.cpp's `llama-server` as a provider.

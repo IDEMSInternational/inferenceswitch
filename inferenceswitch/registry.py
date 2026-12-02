@@ -307,6 +307,16 @@ _LMSTUDIO_CAPS = replace(
         "reasoning_none": {"*": "low", "gemma": "none"},
     },
 )
+# llama.cpp's ``llama-server`` builds a grammar from a ``json_schema``, so the reply
+# is held to the schema's shape (#58). Not OpenAI's strict mode: the schema goes as
+# written, and what the grammar cannot express (some string patterns) goes
+# unenforced. A grammar carries no descriptions and the server does not show the
+# schema to the model, so it stays in the prompt too (``schema_in_prompt``).
+_LLAMACPP_CAPS = replace(
+    _LOCAL_CAPS,
+    structured_output=StructuredMode.RESPONSE_FORMAT_JSON_SCHEMA,
+    config={"schema_in_prompt": True},
+)
 _ANTHROPIC_CAPS = Capabilities(
     # Structured outputs (constrained decoding) on every current Claude model,
     # including models released after this table was written. Forced tool use is
@@ -564,7 +574,7 @@ def default_registry() -> Registry:
             ProviderSpec(
                 name="llamacpp",
                 kind=KIND_OPENAI,
-                capabilities=_LOCAL_CAPS,
+                capabilities=_LLAMACPP_CAPS,
                 api_key_env=None,
                 base_url="http://localhost:8080/v1",
                 is_local=True,
