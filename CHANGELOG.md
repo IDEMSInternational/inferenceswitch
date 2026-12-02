@@ -5,6 +5,10 @@ All notable changes to this project are documented here. This project adheres to
 
 ## [Unreleased]
 
+## [0.17.1] — 2026-12-02
+
+llama.cpp's `llama-server` now enforces the schema of a structured call.
+
 ### Changed
 
 - **`llamacpp` enforces the schema:** `generate_structured` sends
