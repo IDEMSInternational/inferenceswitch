@@ -87,7 +87,7 @@ no silent default provider.
 | `openrouter` | openai-compat | `OPENROUTER_API_KEY` | one key, many hosted models; select explicitly (`openrouter/z-ai/glm-5.3-flash`), best-effort JSON |
 | `ollama` | openai-compat | — | local `http://localhost:11434/v1`, best-effort JSON |
 | `lmstudio` | openai-compat | — | local `http://localhost:1234/v1`, best-effort JSON |
-| `llamacpp` | openai-compat | — | local `http://localhost:8080/v1` (llama.cpp's `llama-server`), best-effort JSON; reports its own prompt and generation time |
+| `llamacpp` | openai-compat | — | local `http://localhost:8080/v1` (llama.cpp's `llama-server`), schema enforced as a grammar and also given in the prompt; reports its own prompt and generation time |
 
 ## Tool calling & the "pick a model for this call" flow
 
