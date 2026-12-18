@@ -5,6 +5,21 @@ All notable changes to this project are documented here. This project adheres to
 
 ## [Unreleased]
 
+## [0.18.0] — 2026-12-17
+
+Calls on a person's own Claude subscription, through Claude Code.
+
+### Added
+
+- **Provider `claude-code`**, not registered by default (`with_claude_code()` adds it): runs the
+  installed Claude Code CLI on its signed-in subscription. `generate_structured`, `generate_text`
+  and `chat` without tools; `run_tools` with Claude Code running the loop and calling the
+  caller's handlers through an MCP server on 127.0.0.1. `chat` with tools is unsupported. The
+  README says what Anthropic's terms allow
+  ([#61](https://github.com/IDEMSInternational/inferenceswitch/issues/61)).
+- `Capability.OWN_TOOL_LOOP`, `StructuredMode.CLAUDE_CODE_JSON_SCHEMA`, `UsageLimitError`.
+- `Client.run_tools` hands the loop to a provider with `OWN_TOOL_LOOP`.
+
 ## [0.17.1] — 2026-12-02
 
 llama.cpp's `llama-server` now enforces the schema of a structured call.

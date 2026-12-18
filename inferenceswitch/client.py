@@ -835,9 +835,42 @@ class Client:
         * ``return_run=True`` returns a :class:`ToolRun` instead: the final
           response, the full message history, usage summed over every model
           call, the number of calls, and the call that stopped the loop.
+
+        A provider with OWN_TOOL_LOOP (``claude-code``) runs the loop itself,
+        calling the same ``handlers``; the hooks and stop conditions behave the
+        same, and ``temperature`` and ``max_tokens`` are not sent.
         """
         if tools is None and cache is None:
             raise ValueError("run_tools needs tools=, or a cache= whose prefix holds them.")
+        try:
+            resolution: Resolution | None = self.resolve(model, provider)
+        except ProviderResolutionError:
+            resolution = None  # chat() raises it, after a host's own chat() override
+        if resolution is not None and self._caps(resolution).has(Capability.OWN_TOOL_LOOP):
+            # The provider runs the loop itself and calls the handlers (claude-code).
+            if cache is not None:
+                self.require(Capability.REUSABLE_PROMPT_CACHE, resolution.spec.name,
+                             model=resolution.model)
+            if effort is not None:
+                self.require(Capability.REASONING_EFFORT, resolution.spec.name,
+                             model=resolution.model)
+            if _has_images(messages):
+                self.require(Capability.VISION, resolution.spec.name, model=resolution.model)
+            return self._adapter(resolution.spec, api_key).run_tools(
+                model=resolution.model,
+                messages=messages,
+                tools=list(tools or ()),
+                handlers=handlers,
+                system=system,
+                effort=effort,
+                max_turns=max_turns,
+                terminal_tools=terminal_tools,
+                stop_when=stop_when,
+                on_response=on_response,
+                on_tool_call=on_tool_call,
+                on_stream=on_stream,
+                return_run=return_run,
+            )
         terminal = frozenset(terminal_tools or ())
         history = list(messages)
         usage = Usage()

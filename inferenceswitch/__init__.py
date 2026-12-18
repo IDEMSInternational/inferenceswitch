@@ -69,6 +69,7 @@ from .errors import (
     MissingAPIKeyError,
     MissingDependencyError,
     ModelCardError,
+    UsageLimitError,
     NoModelAvailableError,
     ProviderResolutionError,
     StructuredOutputError,
@@ -77,7 +78,7 @@ from .errors import (
     UnsupportedSchemaError,
 )
 from .gateway import Gateway
-from .registry import SDK, ProviderSpec, Registry, default_registry
+from .registry import CLAUDE_CODE, SDK, ProviderSpec, Registry, default_registry, with_claude_code
 from .selection import (
     Candidate,
     Preference,
@@ -88,7 +89,7 @@ from .selection import (
     static_availability,
 )
 
-__version__ = "0.17.1"
+__version__ = "0.18.0"
 
 __all__ = [
     "Client",
@@ -100,6 +101,8 @@ __all__ = [
     "ProviderSpec",
     "SDK",
     "default_registry",
+    "with_claude_code",
+    "CLAUDE_CODE",
     "Capabilities",
     "Capability",
     "StructuredMode",
@@ -127,6 +130,7 @@ __all__ = [
     "GatewayKeyError",
     "MissingDependencyError",
     "ModelCardError",
+    "UsageLimitError",
     "NoModelAvailableError",
     "StructuredOutputError",
     "ToolChoiceError",

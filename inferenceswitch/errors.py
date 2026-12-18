@@ -85,6 +85,12 @@ class ToolChoiceError(InferenceSwitchError):
         self.context = context or {}
 
 
+class UsageLimitError(InferenceSwitchError):
+    """A Claude subscription's usage window refused a ``claude-code`` call: the
+    plan's limit is reached until the time the message names. Not a fault of
+    the request; wait, or use an API key."""
+
+
 class ModelCardError(InferenceSwitchError, ValueError):
     """A model card (or card file) is malformed: an unknown field, a missing
     one, an unrecognised rung or grade, or an unsupported file format."""

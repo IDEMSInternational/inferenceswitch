@@ -20,6 +20,7 @@ from .capabilities import Capabilities, Capability, SchemaDialect, StructuredMod
 KIND_OPENAI = "openai"        # OpenAI + every OpenAI-compatible server
 KIND_ANTHROPIC = "anthropic"  # native
 KIND_GEMINI = "gemini"        # native
+KIND_CLAUDE_CODE = "claude_code"  # the installed Claude Code CLI, on a subscription
 
 #: Each adapter kind's official address, for a spec that names none: the address
 #: the kind's SDK would use by default, passed to it explicitly.
@@ -27,6 +28,7 @@ OFFICIAL_BASE_URL_BY_KIND: dict[str, str] = {
     KIND_OPENAI: "https://api.openai.com/v1",
     KIND_ANTHROPIC: "https://api.anthropic.com",
     KIND_GEMINI: "https://generativelanguage.googleapis.com",
+    KIND_CLAUDE_CODE: "",  # no address: the program on this machine makes the call
 }
 
 #: Placeholder key for local servers that require *some* key string but don't
@@ -56,6 +58,9 @@ SDK_BY_KIND: dict[str, SDK] = {
     KIND_ANTHROPIC: SDK(extra="anthropic", modules=("anthropic",)),
     KIND_GEMINI: SDK(extra="gemini", modules=("google.genai",)),
 }
+
+#: A kind that imports no SDK.
+NO_SDK = SDK(extra="", modules=())
 
 
 @dataclass(frozen=True)
@@ -103,8 +108,9 @@ class ProviderSpec:
 
     @property
     def sdk(self) -> SDK:
-        """The SDK this provider's adapter imports, and the extra that installs it."""
-        return SDK_BY_KIND[self.kind]
+        """The SDK this provider's adapter imports, and the extra that installs it.
+        ``claude-code`` imports none (``extra`` empty): it runs a program."""
+        return SDK_BY_KIND.get(self.kind, NO_SDK)
 
 
 class Registry:
@@ -581,3 +587,50 @@ def default_registry() -> Registry:
             ),
         ]
     )
+
+
+# ── your own Claude subscription (#61) ──────────────────────────────────────────
+
+_CLAUDE_CODE_CAPS = Capabilities(
+    structured_output=StructuredMode.CLAUDE_CODE_JSON_SCHEMA,
+    schema_dialect=SchemaDialect.STANDARD,
+    # No TOOL_CALLING (Claude Code runs every tool itself, so chat(tools=) can't
+    # hand a call back) and OWN_TOOL_LOOP instead: run_tools works. No
+    # SAMPLING_PARAMS, VISION or caching controls: the CLI takes none of them.
+    features=frozenset(
+        {
+            _C.MULTI_TURN,
+            _C.SYSTEM_PROMPT,
+            _C.STREAMING,
+            _C.STREAMED_THINKING,
+            _C.REASONING_EFFORT,
+            _C.OWN_TOOL_LOOP,
+            _C.IMPLICIT_PROMPT_CACHING,
+        }
+    ),
+)
+
+#: Calls run by the installed Claude Code CLI on the signed-in person's own
+#: Claude subscription. Not in :func:`default_registry`: add it on purpose, with
+#: :func:`with_claude_code`. Models are Claude Code's names: ``haiku``,
+#: ``sonnet``, ``opus`` or a full ID such as ``claude-sonnet-5-5``.
+CLAUDE_CODE = ProviderSpec(
+    name="claude-code",
+    kind=KIND_CLAUDE_CODE,
+    capabilities=_CLAUDE_CODE_CAPS,
+    is_local=True,  # runs here: never routed through a gateway
+    label="Your Claude subscription (Claude Code)",
+    known_models=("haiku", "sonnet", "opus"),
+)
+
+
+def with_claude_code(registry: Registry | None = None) -> Registry:
+    """``registry`` (default: :func:`default_registry`) with :data:`CLAUDE_CODE`
+    added, for a program whose user has chosen to use their own subscription.
+
+    Only for that: Anthropic allows a person's own use, and an application
+    offering it as the user's own choice with the unmodified Claude Code; not a
+    default, and never a hosted service. See the README."""
+    registry = registry or default_registry()
+    registry.add(CLAUDE_CODE)
+    return registry
