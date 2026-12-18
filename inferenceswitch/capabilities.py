@@ -47,6 +47,8 @@ class StructuredMode(str, Enum):
     FORCED_TOOL_USE = "tool_use"
     #: Gemini: ``response_mime_type`` + ``response_schema`` (needs dialect xlate).
     RESPONSE_SCHEMA = "response_schema"
+    #: The Claude Code CLI's ``--json-schema``; validated here as well.
+    CLAUDE_CODE_JSON_SCHEMA = "claude_code_json_schema"
 
 
 class SchemaDialect(str, Enum):
@@ -77,6 +79,10 @@ class Capability(str, Enum):
     STRICT_SCHEMA_OUTPUT = "strict_schema_output"  # enforced (not best-effort) JSON schema
     TOOL_CALLING = "tool_calling"                # general function/tool calling
     PARALLEL_TOOL_USE = "parallel_tool_use"      # multiple tool calls per turn
+    # The provider runs the tool loop itself, calling the caller's handlers:
+    # run_tools works, but a single chat turn cannot hand a tool call back, so
+    # TOOL_CALLING is absent (claude-code).
+    OWN_TOOL_LOOP = "own_tool_loop"
 
     # ── multimodal input ──────────────────────────────────────────────────
     VISION = "vision"                            # image input

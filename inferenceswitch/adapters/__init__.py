@@ -1,9 +1,10 @@
 """Adapter registry: maps a provider ``kind`` to its adapter class."""
 from __future__ import annotations
 
-from ..registry import KIND_ANTHROPIC, KIND_GEMINI, KIND_OPENAI, ProviderSpec
+from ..registry import KIND_ANTHROPIC, KIND_CLAUDE_CODE, KIND_GEMINI, KIND_OPENAI, ProviderSpec
 from .anthropic import AnthropicAdapter
 from .base import Adapter
+from .claude_code import ClaudeCodeAdapter
 from .gemini import GeminiAdapter
 from .openai_compat import OpenAICompatibleAdapter
 
@@ -11,6 +12,7 @@ _ADAPTERS_BY_KIND: dict[str, type[Adapter]] = {
     KIND_OPENAI: OpenAICompatibleAdapter,
     KIND_ANTHROPIC: AnthropicAdapter,
     KIND_GEMINI: GeminiAdapter,
+    KIND_CLAUDE_CODE: ClaudeCodeAdapter,
 }
 
 
@@ -37,6 +39,7 @@ def build_adapter(
 __all__ = [
     "Adapter",
     "AnthropicAdapter",
+    "ClaudeCodeAdapter",
     "GeminiAdapter",
     "OpenAICompatibleAdapter",
     "build_adapter",

@@ -31,7 +31,7 @@ from typing import Any
 from .capabilities import Capability
 from .cards import ModelCard, ModelCards, Reliability, Route, Rung, newest_first
 from .errors import NoModelAvailableError
-from .registry import ProviderSpec, Registry
+from .registry import KIND_CLAUDE_CODE, ProviderSpec, Registry
 
 #: Seconds to wait for a local server's model list before calling it unreachable.
 LOCAL_PROBE_TIMEOUT = 0.5
@@ -117,6 +117,11 @@ def key_availability(key_provider: Callable[[ProviderSpec], str]) -> Availabilit
     """The default check: hosted providers by key, local servers by probe."""
 
     def check(spec: ProviderSpec) -> ProviderAvailability:
+        if spec.kind == KIND_CLAUDE_CODE:
+            from .adapters.claude_code import availability
+
+            ok, why = availability()
+            return ProviderAvailability(spec.name, ok, why)
         if spec.is_local:
             return probe_local_server(spec)
         try:

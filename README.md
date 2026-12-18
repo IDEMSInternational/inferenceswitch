@@ -88,6 +88,62 @@ no silent default provider.
 | `ollama` | openai-compat | — | local `http://localhost:11434/v1`, best-effort JSON |
 | `lmstudio` | openai-compat | — | local `http://localhost:1234/v1`, best-effort JSON |
 | `llamacpp` | openai-compat | — | local `http://localhost:8080/v1` (llama.cpp's `llama-server`), schema enforced as a grammar and also given in the prompt; reports its own prompt and generation time |
+| `claude-code` | the Claude Code CLI | — | **not registered by default**: your own Claude subscription, through the installed `claude` program; see below |
+
+## Your own Claude subscription (`claude-code`)
+
+A person with a Claude subscription can run calls on it instead of an API key:
+`claude-code` starts their installed, unmodified Claude Code (`claude -p`), signed in
+as they signed it in. inferenceswitch never sees, reads or stores the login.
+
+```python
+from inferenceswitch import Client, with_claude_code
+
+client = Client(registry=with_claude_code())   # added on purpose; never by default
+client.verify_key("claude-code")               # installed and signed in? no model call
+client.generate_structured(provider="claude-code", model="haiku", schema=..., prompt=...)
+```
+
+| Call | How |
+|---|---|
+| `generate_structured` | `--json-schema`, no tools; the value is also checked against the schema here |
+| `generate_text`, `chat` without tools | the conversation is written into the prompt |
+| `run_tools` | Claude Code runs the loop; your tools are served to it by an MCP server on 127.0.0.1 that only this call has the token for, so each call comes back to your handler. Hooks and stop conditions work as for other providers |
+| `chat` with tools | **unsupported** (no `TOOL_CALLING`; `OWN_TOOL_LOOP` instead): the CLI runs every tool it is given, so a single turn's call is never handed back |
+
+Each call runs in an empty temporary folder with the person's own CLAUDE.md,
+settings, plugins and MCP servers left out (`--setting-sources ""`,
+`--strict-mcp-config`), saves no session, and replaces Claude Code's own system
+prompt with yours. API-key variables (`ANTHROPIC_API_KEY` and the like) are removed
+from its environment, so it cannot quietly bill an API account; `result.raw` (a
+`CliRun`) says who was billed (`billed_to`) and what the call would have cost at API
+prices (`cost_usd`, notional on a subscription). The plan's usage window raises
+`UsageLimitError`. Models are Claude Code's names (`haiku`, `sonnet`, `opus`) or a
+full ID; name the provider, since `claude-*` routes to `anthropic`.
+
+**What Anthropic's terms allow** (read 2026-12-17; check them again before you rely on this):
+
+- *Your own use* of your own subscription through Claude Code, such as your own
+  scripts and review tools, is ordinary Claude Code use.
+- *An application may offer it as its user's own choice*: Claude Code's
+  [legal page](https://code.claude.com/docs/en/legal-and-compliance) lets a product's
+  users sign in with their own subscription through the unmodified Claude Code, and
+  forbids a developer offering a Claude.ai login or collecting, storing or
+  intermediating its credentials. The [Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)
+  page is stricter for products built on the SDK, which this provider does not use;
+  ask Anthropic before advertising it widely.
+- *Never a default, never a hosted service, never shared*: the
+  [Usage Policy](https://www.anthropic.com/legal/aup) forbids services that route
+  requests through consumer subscriptions, and the
+  [Consumer Terms](https://www.anthropic.com/legal/consumer-terms) forbid sharing an
+  account. A service you run for others uses API keys.
+- *Data*: under the Consumer Terms, Anthropic may train on what is sent unless the
+  person has opted out in their account settings; API use is under the Commercial
+  Terms instead.
+
+**Practical costs:** each call starts a program (a few seconds), there is no
+temperature, output-length or image input, and it fails on a machine where Claude
+Code is not installed and signed in to a subscription.
 
 ## Tool calling & the "pick a model for this call" flow
 
