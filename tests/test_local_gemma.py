@@ -63,9 +63,15 @@ def test_the_gemma_card_is_a_nano_lmstudio_model_with_what_was_seen():
     assert card.route("lmstudio").cost is None
     # LM Studio's /api/v0/models reports max_context_length 131072.
     assert card.context_window == 131072
-    # json_object, which is what inferenceswitch sends LM Studio today, is a 400 (#25).
-    assert card.structured_output is Reliability.NONE
     assert card.open_weight.quantization == "Q4_K_M"
+
+
+@pytest.mark.parametrize("card_id", ["gemma-4-e2b", "gemma-4-e4b", "gemma-4-12b-qat"])
+def test_local_gemma_structured_output_is_best_effort(card_id):
+    card = default_cards().get(card_id)
+    assert card.structured_output is Reliability.BEST_EFFORT
+    model = f"lmstudio/{card.route('lmstudio').models[0]}"
+    assert not Client().supports(Capability.STRICT_SCHEMA_OUTPUT, model=model)
 
 
 def test_the_client_finds_the_card_and_its_capabilities():
