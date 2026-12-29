@@ -306,9 +306,13 @@ _LOCAL_CAPS = Capabilities(
 # is what Effort.NONE sends: "none" switches Gemma's thinking off; the "minimal"
 # the adapter would otherwise send does not, and other models are unprobed, so
 # they get "low", which every reasoning model takes.
+# LM Studio accepts json_schema and rejects json_object (#25). Keep field
+# descriptions in the prompt without claiming strict schema enforcement.
 _LMSTUDIO_CAPS = replace(
     _LOCAL_CAPS,
+    structured_output=StructuredMode.RESPONSE_FORMAT_JSON_SCHEMA,
     config={
+        "schema_in_prompt": True,
         "reasoning_param": "reasoning_effort",
         "reasoning_none": {"*": "low", "gemma": "none"},
     },

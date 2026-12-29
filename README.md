@@ -86,7 +86,7 @@ no silent default provider.
 | `groq` | openai-compat | `GROQ_API_KEY` | select explicitly (`groq/...`) |
 | `openrouter` | openai-compat | `OPENROUTER_API_KEY` | one key, many hosted models; select explicitly (`openrouter/z-ai/glm-5.3-flash`), best-effort JSON |
 | `ollama` | openai-compat | — | local `http://localhost:11434/v1`, best-effort JSON |
-| `lmstudio` | openai-compat | — | local `http://localhost:1234/v1`, best-effort JSON |
+| `lmstudio` | openai-compat | — | local `http://localhost:1234/v1`, [`json_schema`](https://lmstudio.ai/docs/developer/openai-compat/structured-output) with the schema also in the prompt, best-effort |
 | `llamacpp` | openai-compat | — | local `http://localhost:8080/v1` (llama.cpp's `llama-server`), schema enforced as a grammar and also given in the prompt; reports its own prompt and generation time |
 | `claude-code` | the Claude Code CLI | — | **not registered by default**: your own Claude subscription, through the installed `claude` program; see below |
 

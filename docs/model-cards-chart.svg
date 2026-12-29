@@ -532,5 +532,5 @@
 <text class="m" x="28" y="1422.0" font-size="11">with a 95% interval of about plus or minus 7 from leave-one-out error. Hover a row for the benchmarks used.</text>
 <text class="m" x="28" y="1436.0" font-size="11">Small grey dot: the index is at its floor (under 12), so it gives no view. The index cannot tell nano from small.</text>
 <text class="m" x="28" y="1450.0" font-size="11">ECI with 95% interval: Epoch AI (CC-BY 4.0). Index: Artificial Analysis. Grey words: that source has nothing for the card yet.</text>
-<text class="m" x="28" y="1464.0" font-size="11">51 of 76 cards have an Epoch score, 22 an estimate from other benchmarks, 33 an index score, 2 nothing recorded (placed by size or judgement). Cards updated 2026-11-16.</text>
+<text class="m" x="28" y="1464.0" font-size="11">51 of 76 cards have an Epoch score, 22 an estimate from other benchmarks, 33 an index score, 2 nothing recorded (placed by size or judgement). Cards updated 2026-12-30.</text>
 </svg>

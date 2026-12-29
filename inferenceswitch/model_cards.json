@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "updated": "2026-11-16",
+  "updated": "2026-12-30",
   "cards": [
     {
       "id": "claude-haiku-4-5",
@@ -947,7 +947,7 @@
       "routes": {
         "lmstudio": {"models": ["google/gemma-4-e2b"], "cost": null}
       },
-      "structured_output": "none",
+      "structured_output": "best_effort",
       "context_window": 131072,
       "released": "2026-04-02",
       "features": {"add": ["reasoning_effort", "streamed_thinking", "vision"], "remove": []},
@@ -960,7 +960,7 @@
         "tau2": {"score": 20.8, "source": "artificialanalysis.ai/models/gemma-4-e2b", "date": "2026-11-16"},
         "terminal_bench_2_1": {"score": 0.4, "source": "artificialanalysis.ai/models/gemma-4-e2b", "date": "2026-11-16"}
       },
-      "notes": "The e2b is Google's effective-2B Gemma 4, so nano; most STACK-style agents ask for small or above and must pin it. Seen on LM Studio (2026-11-09): native tool calling, streaming (thinking arrives as it is produced), image input (one solid-colour PNG read correctly), and thinking on by default, which reasoning_effort none switches off (the other levels are accepted; whether they differ was not measured). structured_output is none because inferenceswitch sends json_object to LM Studio, which answers 400 (#25); LM Studio does accept json_schema, so this moves up when that is fixed. No Ollama route: its tag was not checked."
+      "notes": "The e2b is Google's effective-2B Gemma 4, so nano; most STACK-style agents ask for small or above and must pin it. Seen on LM Studio (2026-11-09): native tool calling, streaming (thinking arrives as it is produced), image input (one solid-colour PNG read correctly), and thinking on by default, which reasoning_effort none switches off (the other levels are accepted; whether they differ was not measured). LM Studio accepts json_schema. Structured output is graded best_effort (#25). No Ollama route: its tag was not checked."
     },
     {
       "id": "glm-5.3",
@@ -1442,7 +1442,7 @@
       "routes": {
         "lmstudio": {"models": ["google/gemma-4-e4b"], "cost": null}
       },
-      "structured_output": "none",
+      "structured_output": "best_effort",
       "context_window": 131072,
       "released": "2026-04-02",
       "features": {"add": ["reasoning_effort", "streamed_thinking", "vision"], "remove": []},
@@ -1456,7 +1456,7 @@
         "tau2": {"score": 20.8, "source": "artificialanalysis.ai/models/gemma-4-e4b", "date": "2026-11-16"},
         "terminal_bench_2_1": {"score": 1.9, "source": "artificialanalysis.ai/models/gemma-4-e4b", "date": "2026-11-16"}
       },
-      "notes": "Nano, by size and on review: Google's effective-4B Gemma 4 (8B parameters with embeddings, 4.5B active), an on-device model, at the top of the nano range. By its scores it is as strong as a small model (it has no Epoch row and no index above the floor, but GPQA Diamond 57.6 is level with ministral-3-14b's 57.2 and above qwen3-8b's 45.2; IFBench 44.2 against 28.6), so a caller asking for small does not get it: select_model never picks below the requested rung. Seen on LM Studio (2026-11-16): native tool calling, streaming (thinking arrives as reasoning_content), image input (a solid-colour PNG read correctly), thinking on by default, and reasoning_effort none leaving it empty. json_schema is accepted, but inferenceswitch sends json_object to LM Studio, which answers 400 (#25), so structured_output is none until that is fixed. No Ollama route: its tag was not checked. On a one-line sum, reasoning_effort low and high produced no reasoning tokens, so the levels are not graded."
+      "notes": "Nano, by size and on review: Google's effective-4B Gemma 4 (8B parameters with embeddings, 4.5B active), an on-device model, at the top of the nano range. By its scores it is as strong as a small model (it has no Epoch row and no index above the floor, but GPQA Diamond 57.6 is level with ministral-3-14b's 57.2 and above qwen3-8b's 45.2; IFBench 44.2 against 28.6), so a caller asking for small does not get it: select_model never picks below the requested rung. Seen on LM Studio (2026-11-16): native tool calling, streaming (thinking arrives as reasoning_content), image input (a solid-colour PNG read correctly), thinking on by default, and reasoning_effort none leaving it empty. LM Studio accepts json_schema. Structured output is graded best_effort (#25). No Ollama route: its tag was not checked. On a one-line sum, reasoning_effort low and high produced no reasoning tokens, so the levels are not graded."
     },
     {
       "id": "gemma-4-12b-qat",
@@ -1464,7 +1464,7 @@
       "routes": {
         "lmstudio": {"models": ["google/gemma-4-12b-qat"], "cost": null}
       },
-      "structured_output": "none",
+      "structured_output": "best_effort",
       "context_window": 262144,
       "features": {"add": ["reasoning_effort", "streamed_thinking", "vision"], "remove": []},
       "open_weight": {"family": "gemma-4", "params_b": 12, "quantization": "Q4_0 (QAT)"},
@@ -1476,7 +1476,7 @@
         "tau2": {"score": 36.3, "source": "artificialanalysis.ai/models/gemma-4-12b", "date": "2026-11-16"},
         "terminal_bench_2_1": {"score": 27.3, "source": "artificialanalysis.ai/models/gemma-4-12b", "date": "2026-11-16"}
       },
-      "notes": "Small: GPQA Diamond 75.3, HLE 15.7 and IFBench 73.5 are level with qwen3.5-9b (small: 80.6, 14.9, 66.7) and below gemma-4-26b-a4b; no Epoch row and no index above the floor. Google's quantization-aware-trained 4-bit build, a separate card from any other quantization of the 12B; the scores are for the unquantized model. Seen on LM Studio (2026-11-16): native tool calling, streaming (thinking arrives as reasoning_content), image input (a solid-colour PNG read correctly), thinking on by default, and reasoning_effort none leaving it empty. json_schema is accepted, but inferenceswitch sends json_object to LM Studio, which answers 400 (#25), so structured_output is none until that is fixed. No Ollama route: its tag was not checked. reasoning_effort low and high gave the same reasoning length (232 tokens) on a one-line sum, so the levels are not graded."
+      "notes": "Small: GPQA Diamond 75.3, HLE 15.7 and IFBench 73.5 are level with qwen3.5-9b (small: 80.6, 14.9, 66.7) and below gemma-4-26b-a4b; no Epoch row and no index above the floor. Google's quantization-aware-trained 4-bit build, a separate card from any other quantization of the 12B; the scores are for the unquantized model. Seen on LM Studio (2026-11-16): native tool calling, streaming (thinking arrives as reasoning_content), image input (a solid-colour PNG read correctly), thinking on by default, and reasoning_effort none leaving it empty. LM Studio accepts json_schema. Structured output is graded best_effort (#25). No Ollama route: its tag was not checked. reasoning_effort low and high gave the same reasoning length (232 tokens) on a one-line sum, so the levels are not graded."
     }
   ]
 }

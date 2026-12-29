@@ -5,6 +5,13 @@ All notable changes to this project are documented here. This project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- `generate_structured` sends `json_schema` to LM Studio, which rejected
+  `json_object` with HTTP 400. The local Gemma 4 E2B, E4B and 12B QAT cards
+  now grade structured output as `best_effort`
+  ([#25](https://github.com/IDEMSInternational/inferenceswitch/issues/25)).
+
 ## [0.18.0] — 2026-12-17
 
 Calls on a person's own Claude subscription, through Claude Code.

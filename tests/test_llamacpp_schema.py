@@ -1,4 +1,4 @@
-"""llama.cpp's ``llama-server`` is sent the schema to enforce, and shown it too (#58)."""
+"""Request formats for local OpenAI-compatible servers (#25, #58)."""
 import json
 
 import pytest
@@ -32,25 +32,25 @@ def _request(provider: str) -> dict:
     return sent.value.request
 
 
-def test_llamacpp_sends_the_schema_to_be_enforced():
-    request = _request("llamacpp")
+@pytest.mark.parametrize("provider", ["llamacpp", "lmstudio"])
+def test_local_json_schema_servers_get_the_original_schema(provider):
+    request = _request(provider)
     assert request["response_format"] == {
         "type": "json_schema",
         "json_schema": {"name": "generate_json", "schema": SCHEMA},
     }
 
 
-def test_llamacpp_still_gives_the_schema_in_the_prompt():
-    """The same prompt as best-effort mode: the grammar carries no descriptions."""
-    prompt = _request("llamacpp")["messages"][-1]["content"]
+@pytest.mark.parametrize("provider", ["llamacpp", "lmstudio"])
+def test_local_json_schema_servers_keep_field_descriptions_in_the_prompt(provider):
+    prompt = _request(provider)["messages"][-1]["content"]
     assert prompt.startswith("Name a colour.")
     assert prompt.endswith(json.dumps(SCHEMA))
     assert prompt == _request("ollama")["messages"][-1]["content"]
 
 
-@pytest.mark.parametrize("provider", ["ollama", "lmstudio"])
-def test_other_local_servers_are_unchanged(provider):
-    assert _request(provider)["response_format"] == {"type": "json_object"}
+def test_ollama_keeps_json_object():
+    assert _request("ollama")["response_format"] == {"type": "json_object"}
 
 
 def test_hosted_json_schema_providers_get_no_schema_in_the_prompt():
