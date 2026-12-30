@@ -5,6 +5,11 @@ All notable changes to this project are documented here. This project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Cheaper Inference (`cheaperinference`) and FreeAI (`freeai`) in the OpenAI-compatible
+  registry. Select either explicitly. Bare model names keep their existing routes.
+
 ## [0.18.0] — 2026-12-17
 
 Calls on a person's own Claude subscription, through Claude Code.

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from inferenceswitch import Client, ProviderResolutionError
+from inferenceswitch import Capability, Client, ProviderResolutionError, StructuredMode
 
 
 @pytest.fixture
@@ -33,6 +33,18 @@ def test_provider_slash_model_syntax(client):
     r = client.resolve("groq/llama-3.3-70b-versatile")
     assert r.spec.name == "groq"
     assert r.model == "llama-3.3-70b-versatile"
+
+
+def test_hosted_routes_require_an_explicit_provider(client):
+    assert client.resolve("deepseek-v4.1-flash").spec.name == "deepseek"
+    with pytest.raises(ProviderResolutionError):
+        client.resolve("auto/chat:free")
+    for provider, model in [("cheaperinference", "deepseek-v4.1-flash"), ("freeai", "auto/chat:free")]:
+        route = client.resolve(f"{provider}/{model}")
+        assert route.spec.name == provider and route.model == model
+        assert client.resolve(model, provider=provider) == route
+        assert route.spec.capabilities.structured_output is StructuredMode.JSON_OBJECT_BEST_EFFORT
+        assert not client.supports(Capability.STRICT_SCHEMA_OUTPUT, provider)
 
 
 def test_hf_style_slash_names_are_not_treated_as_providers(client):
