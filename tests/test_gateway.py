@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from inferenceswitch import Client, Gateway, GatewayKeyError, default_registry
+from inferenceswitch import Client, Gateway, GatewayKeyError, MissingAPIKeyError, default_registry
 
 TOKEN = "gw-token-123"
 REAL = "REAL-SECRET"
@@ -29,6 +29,8 @@ ENVIRONMENT = {
     "OPENAI_API_KEY": f"{REAL}-openai",
     "OPENAI_ADMIN_KEY": f"{REAL}-openai-admin",
     "MISTRAL_API_KEY": f"{REAL}-mistral",
+    "CHEAPER_INFERENCE_API_KEY": f"{REAL}-cheaperinference",
+    "FREEAI_API_KEY": f"{REAL}-freeai",
     "GOOGLE_GENAI_USE_VERTEXAI": "true",
 }
 BASE_URL_VARIABLES = ("ANTHROPIC_BASE_URL", "OPENAI_BASE_URL", "GOOGLE_GEMINI_BASE_URL")
@@ -213,6 +215,8 @@ def test_a_streamed_gemini_call_keeps_the_route(gateway):
         ("openai/gpt-4.1-mini", "/relay/openai/v1/chat/completions"),
         ("mistral/mistral-small-2603", "/relay/mistral/v1/chat/completions"),
         ("groq/llama-4", "/relay/groq/openai/v1/chat/completions"),
+        ("cheaperinference/deepseek-v4.1-flash", "/relay/cheaperinference/v1/chat/completions"),
+        ("freeai/auto/chat:free", "/relay/freeai/api/v1/chat/completions"),
     ],
 )
 def test_openai_compatible_providers_go_to_the_gateway_with_the_token(gateway, model, path):
@@ -229,6 +233,25 @@ def test_openai_compatible_providers_go_to_the_gateway_with_the_token(gateway, m
 
 
 # ── keys ──────────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("provider", "env", "url"),
+    [
+        ("cheaperinference", "CHEAPER_INFERENCE_API_KEY", "https://api.cheaperinference.com/v1"),
+        ("freeai", "FREEAI_API_KEY", "https://www.freeai.com/api/v1"),
+    ],
+)
+def test_direct_client_uses_only_its_own_key_and_address(monkeypatch, provider, env, url):
+    pytest.importorskip("openai")
+    sdk = Client().raw_client(provider)
+    assert str(sdk.base_url).rstrip("/") == url
+    assert sdk.api_key == ENVIRONMENT[env]
+
+    # The other provider's key and OPENAI_API_KEY are still set.
+    monkeypatch.delenv(env)
+    with pytest.raises(MissingAPIKeyError, match=env):
+        Client().raw_client(provider)
 
 
 def test_an_own_key_is_refused_unless_the_gateway_takes_them(gateway):

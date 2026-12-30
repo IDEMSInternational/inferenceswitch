@@ -85,10 +85,19 @@ no silent default provider.
 | `xai` | openai-compat | `XAI_API_KEY` | Grok (`grok-*` routes here) |
 | `groq` | openai-compat | `GROQ_API_KEY` | select explicitly (`groq/...`) |
 | `openrouter` | openai-compat | `OPENROUTER_API_KEY` | one key, many hosted models; select explicitly (`openrouter/z-ai/glm-5.3-flash`), best-effort JSON |
+| `cheaperinference` | openai-compat | `CHEAPER_INFERENCE_API_KEY` | [Cheaper Inference](https://www.cheaperinference.com/docs) · `cheaperinference/deepseek-v4.1-flash` (paid) |
+| `freeai` | openai-compat | `FREEAI_API_KEY` | [FreeAI](https://www.freeai.com/docs) · `freeai/auto/chat:free` |
 | `ollama` | openai-compat | — | local `http://localhost:11434/v1`, best-effort JSON |
 | `lmstudio` | openai-compat | — | local `http://localhost:1234/v1`, best-effort JSON |
 | `llamacpp` | openai-compat | — | local `http://localhost:8080/v1` (llama.cpp's `llama-server`), schema enforced as a grammar and also given in the prompt; reports its own prompt and generation time |
 | `claude-code` | the Claude Code CLI | — | **not registered by default**: your own Claude subscription, through the installed `claude` program; see below |
+
+Select Cheaper Inference or FreeAI explicitly with the qualified names above or
+with `provider=`. For example, `provider="freeai", model="auto/chat:free"` keeps
+the slash in the Auto route. Both use Chat Completions with best-effort JSON.
+FreeAI may choose a different model for each request. Some backends may use
+inputs for training. Review its [privacy policy](https://www.freeai.com/privacy)
+before sending sensitive data.
 
 ## Your own Claude subscription (`claude-code`)
 

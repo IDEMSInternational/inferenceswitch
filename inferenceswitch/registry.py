@@ -282,6 +282,13 @@ _OPENROUTER_CAPS = Capabilities(
     features=_OPENAI_COMPAT_BASE,
     config={"openai_strict": False},
 )
+# The selected backend can change between calls. Keep model-dependent
+# features (tools, sampling parameters, schema enforcement) out of discovery.
+_ROUTED_CHAT_CAPS = Capabilities(
+    structured_output=StructuredMode.JSON_OBJECT_BEST_EFFORT,
+    schema_dialect=SchemaDialect.OPENAI,
+    features=frozenset({_C.MULTI_TURN, _C.SYSTEM_PROMPT, _C.STREAMING}),
+)
 # Local servers accept the OpenAI wire format but json_schema enforcement and
 # tool/vision support are model-dependent, so default to best-effort JSON and a
 # minimal feature set. Override per entry if your local model does more.
@@ -554,6 +561,23 @@ def default_registry() -> Registry:
                 # No prefixes: OpenRouter ids are vendor/model, and a bare model
                 # name is ambiguous with the vendor's own API. Select it
                 # explicitly (provider="openrouter" or "openrouter/<vendor>/<model>").
+            ),
+            # Explicit selection only. A bare model ID may already route to its maker.
+            ProviderSpec(
+                name="cheaperinference",
+                kind=KIND_OPENAI,
+                capabilities=_ROUTED_CHAT_CAPS,
+                api_key_env="CHEAPER_INFERENCE_API_KEY",
+                label="Cheaper Inference",
+                base_url="https://api.cheaperinference.com/v1",
+            ),
+            ProviderSpec(
+                name="freeai",
+                kind=KIND_OPENAI,
+                capabilities=_ROUTED_CHAT_CAPS,
+                api_key_env="FREEAI_API_KEY",
+                label="FreeAI",
+                base_url="https://www.freeai.com/api/v1",
             ),
             # ── OpenAI-compatible (local, keyless) ──────────────────────────
             ProviderSpec(
